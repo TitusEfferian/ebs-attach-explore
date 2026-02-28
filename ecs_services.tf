@@ -30,16 +30,22 @@ module "ecs_service" {
   }
 
   container_definitions = {
-    busybox = {
-      image     = "busybox:latest"
-      command   = ["sh", "-c", "while true; do sleep 30; done"]
+    amazonlinux = {
+      image   = "public.ecr.aws/amazonlinux/amazonlinux:2"
+      command = ["sh", "-c", "while true; do sleep 30; done"]
       cpu       = 256
       memory    = 256
       essential = true
 
-      readonly_root_filesystem = false
+      readonlyRootFilesystem = false
 
-      mount_points = [
+      # Required for ECS Exec — init process (PID 1) properly reaps
+      # zombie processes from the SSM agent bind-mounted into the container
+      linuxParameters = {
+        initProcessEnabled = true
+      }
+
+      mountPoints = [
         {
           sourceVolume  = "persistent-data"
           containerPath = "/data"
@@ -49,7 +55,7 @@ module "ecs_service" {
 
       enable_cloudwatch_logging              = true
       create_cloudwatch_log_group            = true
-      cloudwatch_log_group_name              = "/aws/ecs/busybox-persistent-ebs"
+      cloudwatch_log_group_name              = "/aws/ecs/aws-cli-persistent-ebs"
       cloudwatch_log_group_retention_in_days = 7
     }
   }
@@ -69,8 +75,15 @@ module "ecs_service" {
   # IAM roles (auto-created by module)
   create_task_exec_iam_role = true
   task_exec_iam_role_name   = "busybox-task-exec-role"
-  create_tasks_iam_role     = true
-  tasks_iam_role_name       = "busybox-task-role"
+  task_exec_iam_role_policies = {
+    AmazonECSTaskExecutionRolePolicy = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+  }
+
+  create_tasks_iam_role = true
+  tasks_iam_role_name   = "busybox-task-role"
+  tasks_iam_role_policies = {
+    AmazonSSMManagedInstanceCore = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+  }
 
   # Not using ECS-managed EBS, so no infrastructure role needed
   create_infrastructure_iam_role = false
