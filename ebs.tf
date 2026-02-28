@@ -3,4 +3,5 @@ resource "aws_ebs_volume" "persistent" {
   size              = 10
   iops              = 3000
   throughput        = 125
+  type              = "gp3"
 }
