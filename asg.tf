@@ -35,6 +35,7 @@ module "autoscaling" {
     region              = "ap-northeast-1"
   }))
 
+
   # Required for ECS managed termination protection
   autoscaling_group_tags = {
     AmazonECSManaged = true

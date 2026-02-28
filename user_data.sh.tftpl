@@ -10,9 +10,9 @@ ECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST=true
 ECSEOF
 
 # 2. Get instance identity via IMDSv2
-TOKEN=$$(curl -s -X PUT "http://169.254.169.254/latest/api/token" \
+TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" \
   -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
-INSTANCE_ID=$$(curl -s -H "X-aws-ec2-metadata-token: $${TOKEN}" \
+INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $${TOKEN}" \
   http://169.254.169.254/latest/meta-data/instance-id)
 REGION="${region}"
 
@@ -22,22 +22,22 @@ DEVICE="/dev/xvdf"
 MOUNT_POINT="${ebs_host_mount_path}"
 
 # Force-detach from previous instance if still attached
-CURRENT_STATE=$$(aws ec2 describe-volumes \
+CURRENT_STATE=$(aws ec2 describe-volumes \
   --volume-ids "$${EBS_VOLUME_ID}" \
   --region "$${REGION}" \
   --query 'Volumes[0].Attachments[0].State' \
   --output text 2>/dev/null || echo "none")
 
 if [ "$${CURRENT_STATE}" = "attached" ] || [ "$${CURRENT_STATE}" = "attaching" ]; then
-  ATTACHED_INSTANCE=$$(aws ec2 describe-volumes \
+  ATTACHED_INSTANCE=$(aws ec2 describe-volumes \
     --volume-ids "$${EBS_VOLUME_ID}" \
     --region "$${REGION}" \
     --query 'Volumes[0].Attachments[0].InstanceId' \
     --output text)
   if [ "$${ATTACHED_INSTANCE}" != "$${INSTANCE_ID}" ]; then
     aws ec2 detach-volume --volume-id "$${EBS_VOLUME_ID}" --region "$${REGION}" --force || true
-    for i in $$(seq 1 30); do
-      STATE=$$(aws ec2 describe-volumes \
+    for i in $(seq 1 30); do
+      STATE=$(aws ec2 describe-volumes \
         --volume-ids "$${EBS_VOLUME_ID}" \
         --region "$${REGION}" \
         --query 'Volumes[0].Attachments[0].State' \
@@ -56,7 +56,7 @@ aws ec2 attach-volume \
   --region "$${REGION}" || true
 
 # Wait for device to appear (Nitro uses NVMe naming)
-for i in $$(seq 1 30); do
+for i in $(seq 1 30); do
   ls /dev/xvdf /dev/nvme1n1 2>/dev/null && break
   sleep 5
 done
@@ -76,7 +76,7 @@ mkdir -p "$${MOUNT_POINT}"
 mount "$${ACTUAL_DEVICE}" "$${MOUNT_POINT}" || true
 
 # Persist across reboots
-BLKID=$$(blkid -s UUID -o value "$${ACTUAL_DEVICE}")
+BLKID=$(blkid -s UUID -o value "$${ACTUAL_DEVICE}")
 if ! grep -q "$${BLKID}" /etc/fstab; then
   echo "UUID=$${BLKID} $${MOUNT_POINT} xfs defaults,nofail 0 2" >>/etc/fstab
 fi
