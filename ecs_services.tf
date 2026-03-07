@@ -31,8 +31,8 @@ module "ecs_service" {
 
   container_definitions = {
     amazonlinux = {
-      image   = "public.ecr.aws/amazonlinux/amazonlinux:2"
-      command = ["sh", "-c", "while true; do sleep 30; done"]
+      image     = "public.ecr.aws/amazonlinux/amazonlinux:2"
+      command   = ["sh", "-c", "while true; do sleep 30; done"]
       cpu       = 256
       memory    = 256
       essential = true
