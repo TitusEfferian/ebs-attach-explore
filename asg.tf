@@ -11,7 +11,18 @@ module "autoscaling" {
   security_groups = [
     module.security-group.security_group_id
   ]
-
+  block_device_mappings = [
+    {
+      device_name = "/dev/xvdf"
+      ebs = {
+        volume_size           = 10
+        volume_type           = "gp3"
+        iops                  = 3000
+        throughput            = 125
+        delete_on_termination = false # Set to false if you want volumes to stick around after the instance dies
+      }
+    }
+  ]
   # lt
   launch_template_name        = "example-asg"
   launch_template_description = "Launch template example"
@@ -30,7 +41,7 @@ module "autoscaling" {
   }
   user_data = base64encode(templatefile("${path.module}/user_data.sh.tftpl", {
     ecs_cluster_name    = "test-ecs-cluster-persistent-ebs"
-    ebs_volume_id       = aws_ebs_volume.persistent.id
+    # ebs_volume_id       = aws_ebs_volume.persistent.id
     ebs_host_mount_path = "/mnt/ecs-data"
     region              = "ap-northeast-1"
   }))
