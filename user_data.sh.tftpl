@@ -12,17 +12,12 @@ ECSEOF
 # 2. Setup the automatically attached EBS volume
 MOUNT_POINT="${ebs_host_mount_path}"
 
-# Wait for device to appear (Nitro uses NVMe naming)
+# Wait for Nitro NVMe device to appear
+ACTUAL_DEVICE="/dev/nvme1n1"
 for i in $(seq 1 30); do
-  ls /dev/xvdf /dev/nvme1n1 2>/dev/null && break
+  [ -b "$ACTUAL_DEVICE" ] && break
   sleep 5
 done
-
-if [ -b /dev/nvme1n1 ]; then
-  ACTUAL_DEVICE="/dev/nvme1n1"
-else
-  ACTUAL_DEVICE="/dev/xvdf"
-fi
 
 # 3. Format only if no filesystem exists, then mount
 if ! blkid "$ACTUAL_DEVICE" >/dev/null 2>&1; then
